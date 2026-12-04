@@ -131,6 +131,41 @@ add model tools, change messages, or introduce automatic agent workflows.
   [models.dev](https://models.dev) catalog and the [LobeHub icon set](https://github.com/lobehub/lobe-icons)), so
   nothing is fetched to draw them. A name the index does not know gets the icon of a brand word in it, or none.
 
+## Canvas
+
+Off by default. **Settings → General → Canvas** turns it on for a conversation, after a confirmation, because it
+changes what the model is told: instructions on how to draw are added to that conversation's system prompt
+([configuration](config.md#optional-canvas-web-and-desktop)). It adds no model tool and starts no turn by itself.
+
+- With Canvas on, the model can put one fenced `openui-lang` block in a reply. The side panel's **Canvas** tab draws
+  it as cards: text, figures, progress, small charts, tables, timelines, callouts, code, a file change, project and
+  conversation tiles, buttons and short forms. In the reply the block is one line, **Canvas updated**, which opens
+  the tab; **Copy** still copies the reply as written. With Canvas off, such a block is a code block like any other.
+- The canvas stays across replies. A reply changes only the statements it names, so a card that changes keeps its
+  place, and cards appear as their statements finish while the reply streams. The panel opens beside the
+  conversation when the model draws, unless another panel is open or the window is narrow.
+- **Pin** keeps a card when the model removes it; the model can still change it. **Put on the shelf** removes a
+  card; **Shelf** brings one back, including cards the model removed. The slider goes back through the last fifty
+  versions; **Keep this one** makes an earlier version current, and can be undone the same way.
+- A press on a button is sent as your next message, beginning `From the canvas:`, and appears in the conversation
+  like any message. Its tooltip shows the exact text. A form adds the values you typed. Presses are off while the
+  model works and on an earlier version.
+- A link button shows the site it opens. Only `http` and `https` addresses open, in your browser; anything else is
+  disabled. Nothing on the canvas runs a command, changes a file or reads one.
+- The strip at the top lists conversations that are working or finished unread, as checkboxes. The page draws it
+  from the service's own records, never from what a model wrote. Click a name to open that conversation, or a
+  finished box to mark it read.
+- Cards can show live figures from three read-only sources: conversations and their state, projects, and local
+  usage estimates. They refresh no more often than every five seconds, and only while the Canvas tab is open in a
+  visible window.
+- If a block could not be drawn in full, **problems with the last update** lists why, and the cards that work stay.
+  The model is told only if you press **Tell the model**, which sends the list as your message.
+- The canvas is saved with the conversation (`.state/canvas.json` in its session folder) and survives reloads. A
+  reply that ended while no window was open is drawn when the conversation is next opened. Two windows on one
+  conversation do not overwrite each other's cards.
+- Text a model writes is shown as text: markup in a title or a cell is not interpreted, formatted text goes through
+  the same renderer as replies, and images are not shown.
+
 ## Interaction checks
 
 Run the same UI gate as CI from the repository root:
@@ -161,6 +196,7 @@ temporary projects and fake responses, never the person's chats, credentials or 
 | Layout | Three header buttons, compact first-level menus, aligned sidebar controls, narrow widths, both themes |
 | Sequences | A fixed seed combines 42 real pointer/keyboard actions and checks popup, panel and draft invariants |
 | Daily journey | Draft + attachment → tools/settings → other chat → new draft → original chat → terminal → reload |
+| Canvas | Streaming keeps cards and focus, pin/shelf/versions, reload, hostile text and links, both languages |
 
 `browser_ui.py` sends actual browser input and checks whether a control is hit-testable; a covered or hidden button
 cannot pass just because calling its JavaScript `.click()` would work. New menus should join the common parameterized

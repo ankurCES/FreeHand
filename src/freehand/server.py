@@ -73,7 +73,7 @@ PAGE_COMMANDS = ("new", "model", "effort", "diff", "undo", "rewind", "context", 
                  "skills", "login", "settings", "help", "pin", "archive")
 SETTINGS = {"show_thinking": (None, "titles", "full", "off"), "web_theme": (None, "system", "light", "dark"),
             "notify": (None, "bell", "system", "off"), "progress_updates": (None, False, True),
-            "next_question": (None, False, True)}
+            "next_question": (None, False, True), "canvas": (None, False, True)}
 KEYS = {name: (f"{spec['label']} API key", spec["provider"], spec["api_key_env"])
         for name, spec in session.SERVICES.items()}
 
@@ -943,6 +943,8 @@ class Handler(BaseHTTPRequestHandler):
             self.json(preview)
         elif len(parts) == 4 and parts[:2] == ["api", "sessions"] and parts[3] == "context":
             self.json(hub.controller(parts[2]).context())
+        elif len(parts) == 4 and parts[:2] == ["api", "sessions"] and parts[3] == "canvas":
+            self.json(hub.controller(parts[2]).canvas())
         elif len(parts) == 4 and parts[:2] == ["api", "sessions"] and parts[3] == "export":
             c = hub.controller(parts[2])
             md = query.get("format") == "md"
@@ -1063,7 +1065,7 @@ class Handler(BaseHTTPRequestHandler):
         if parts == ["api", "settings"]:
             key, value = str(data.get("key")), data.get("value")
             if (key not in SETTINGS or value not in SETTINGS[key]
-                    or (key in ("progress_updates", "next_question")
+                    or (key in ("progress_updates", "next_question", "canvas")
                         and value is not None and type(value) is not bool)):
                 raise ApiError(400, f"{key} cannot be set to that here.")
             if value is None:
@@ -1177,6 +1179,8 @@ class Handler(BaseHTTPRequestHandler):
             if action == "config":
                 c.configure(str(data.get("key")), data.get("value"))
                 return {"state": c.state()}
+            if action == "canvas":
+                return c.canvas(data)
             if action == "title":
                 session.set_title(c.dir, " ".join(str(data.get("title") or "").split())[:200])
                 c.emit({"type": "title", "title": c.state().get("title") or ""})   # the other tabs

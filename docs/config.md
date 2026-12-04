@@ -240,6 +240,21 @@ cancelled attempts) so reloads, reconnects and multiple tabs do not start anothe
 requests have no tools or hooks, do not edit the main context, do not retry, and are cancelled after 15 seconds.
 A model may return nothing when no natural follow-up is implied; suggestions are never a promise of a next task.
 
+### Optional canvas (web and desktop)
+
+**Settings → General → Canvas** is off by default and asks before it is turned on. Choose **This conversation and
+new ones** or **New conversations**; other existing conversations are unchanged. The setting is `"canvas": true` in
+the user or session `config.json`.
+
+Turned on, it changes what the model is told: the session's system prompt gains a section of about 1,300 tokens on
+how to draw (`src/freehand/runtime/canvas.py`), sent with every request of that conversation. Turned off, the
+prompt is the one the session had. Headless runs, benchmark runs and conversations
+started in the terminal never get it: the key is not in the default `config.json`, and a terminal session does not
+inherit it from the user settings, because the terminal cannot draw a canvas. A web conversation continued in the
+terminal shows the model's canvas blocks as text.
+
+What the canvas shows, and what a press on it may do, is in [the interface guide](web-ui.md#canvas).
+
 ### Optional context compaction
 
 Context remains model-managed by default: Freehand does not summarize or remove history automatically.

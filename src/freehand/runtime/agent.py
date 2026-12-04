@@ -53,6 +53,7 @@ except ImportError:
 try:                                   # imported as freehand.runtime.agent
     from . import auth as _auth
     from . import providers as _providers
+    from . import canvas as _canvas
     from . import compaction as _compaction
     from . import progress as _progress
     from . import shellenv as _shellenv
@@ -61,6 +62,7 @@ except ImportError:                    # run as a script (container mode): its o
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import auth as _auth  # noqa: E402
     import providers as _providers  # noqa: E402
+    import canvas as _canvas  # noqa: E402
     import compaction as _compaction  # noqa: E402
     import progress as _progress  # noqa: E402
     import shellenv as _shellenv  # noqa: E402
@@ -919,6 +921,10 @@ class Agent:
                        .replace("{image_part}", self.provider.image_part))
         if self.cfg.get("progress_updates") is True:
             self.prompt += _progress.PROMPT
+        # Only where the person turned it on (Settings in the web and desktop interfaces): not a default, not in
+        # DEFAULT_CONFIG, so every other session and every benchmark run keeps the prompt it had.
+        if self.cfg.get("canvas") is True:
+            self.prompt += _canvas.PROMPT
 
     def switch_api(self, model: str, provider: str, **settings: Any) -> None:
         """Interactive, between turns: move the session to another API (a /model pick of a model that another API

@@ -436,7 +436,9 @@
 
   // ---- the side panel's tabs ----------------------------------------------------------------------------------------
   const TABS = [["changes", "Changes", "改动"], ["files", "Files", "文件"], ["git", "Git", "Git"],
-    ["preview", "Preview", "预览"]];
+    ["preview", "Preview", "预览"], ["canvas", "Canvas", "画布"]];
+  // the canvas has a tab where the conversation has Canvas on, or cards drawn while it was
+  const listed = ([key]) => key !== "canvas" || Boolean(window.freehandCanvas?.shows());
   // in the panel's header, in its title's place: the tab says what the panel shows
   const tabs = el("nav", "drawer-tabs");
   tabs.setAttribute("aria-label", tr("Side panel", "侧边面板"));
@@ -447,9 +449,10 @@
   back.addEventListener("click", () => openPanel("files"));
   tabs.before(back);
   function openPanel(key) {
-    if (!TABS.some(([tab]) => tab === key) || (key === "changes" && !view.session)) key = "files";
+    if (!TABS.filter(listed).some(([tab]) => tab === key) || (key === "changes" && !view.session)) key = "files";
     keep("freehand.panelTab", key);
     if (key === "changes") return guard(showChanges)();
+    if (key === "canvas") return window.freehandCanvas.open();
     return window.freehandWorkbench.open(key);
   }
   function drawTabs(kind) {
@@ -461,7 +464,7 @@
     $("drawer").classList.toggle("tabbed", !tabs.hidden);
     if (active === "tasks") $("inbox").setAttribute("aria-current", "page");
     else $("inbox").removeAttribute("aria-current");
-    tabs.replaceChildren(...TABS.map(([key, en, cn]) => {
+    tabs.replaceChildren(...TABS.filter(listed).map(([key, en, cn]) => {
       const b = button(key === active ? "on" : "", "", tr(en, cn));
       b.dataset.panel = key;
       b.setAttribute("aria-current", String(key === active));
@@ -477,7 +480,8 @@
     // changes only in a conversation; else what this conversation changed, if anything, or its files
     const sid = view.session, saved = recall("freehand.panelTab", null);
     const shows = { changes: Boolean(sid), files: true, git: Boolean(summary?.repo),
-      preview: Boolean(sid && recall("freehand.previewURLs", {})[sid]) };
+      preview: Boolean(sid && recall("freehand.previewURLs", {})[sid]),
+      canvas: Boolean(window.freehandCanvas?.shows()) };
     openPanel(saved && shows[saved] ? saved : sid && view.changes?.files?.length ? "changes" : "files");
   }
   panelToggle.addEventListener("click", togglePanel);

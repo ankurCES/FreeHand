@@ -30,6 +30,7 @@ except ImportError:  # Windows: no session lock to look at, and so no turn of an
     fcntl = None  # type: ignore[assignment]
 
 OUTPUT_MAX = 20000            # characters of a command's output sent to an interface; the whole is in the session
+CANVAS_MAX = 4_000_000        # characters of a saved canvas: fifty versions of a program the page caps at 32,000
 TAIL_EVERY_S = 0.2            # how often a running command's output file is read for the interface
 WATCH_EVERY_S = 0.5           # how often the journal is looked at for what another Freehand process does
 IMAGES_MAX = 8
@@ -300,6 +301,7 @@ class Controller:
                 "model": cfg.get("model"), "reasoning_effort": cfg.get("reasoning_effort"),
                 "compaction": cfg.get("compaction"), "progress_updates": cfg.get("progress_updates") is True,
                 "next_question": cfg.get("next_question") is True, "suggestion_turn": self.suggestion_turn,
+                "canvas": cfg.get("canvas") is True,
                 "provider": cfg.get("provider") or "openai-responses", "models_scope": ui.models_scope(cfg),
                 "account": self.account(),
                 "context_tokens": m.get("last_context_tokens") or 0, "context_window": cfg.get("context_window"),
@@ -1052,12 +1054,36 @@ class Controller:
         return {"items": rows, "tokens": tokens, "window": self.agent.cfg.get("context_window"),
                 "path": str(self.dir / "transcript.json")}
 
+    def canvas(self, data: dict[str, Any] | None = None) -> dict[str, Any]:
+        """The canvas the page draws for this session (web/canvas.js), kept with the session. Read, or saved when
+        *data* names the version it was read at: a page that did not have the latest gets it back instead, so two
+        windows cannot overwrite each other's cards. The page merges; nothing here is sent to the model."""
+        path = self.dir / ".state" / "canvas.json"
+        with self.lock:
+            try:
+                kept = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                kept = None
+            if not isinstance(kept, dict):
+                kept = {"at": 0}
+            if data is None or data.get("base") != kept.get("at"):
+                return {"saved": False, "canvas": kept}
+            given = data.get("canvas")
+            shapes = {"program": str, "pins": list, "shelf": list, "history": list, "errors": list}
+            if (not isinstance(given, dict) or any(not isinstance(given.get(k), t) for k, t in shapes.items())
+                    or len(json.dumps(given)) > CANVAS_MAX):
+                raise ControlError("That is not a canvas.")
+            # after the previous stamp even if the clock stepped back: a page tells a newer reply by it
+            canvas = {**{k: given[k] for k in shapes}, "at": max(time.time(), float(kept.get("at") or 0) + 1e-3)}
+            session._atomic_write_json(path, canvas)
+            return {"saved": True, "canvas": canvas}
+
     def configure(self, key: str, value: Any) -> None:
         """The model or the reasoning effort of this session (and, like /model, of new ones). Chosen while the model
         works, it is set when the turn is over: a turn does not change model halfway."""
         if key == "reasoning_effort" and value not in ui.EFFORTS:
             raise ControlError(f"The effort is one of {', '.join(ui.EFFORTS)}.")
-        if key in ("progress_updates", "next_question"):
+        if key in ("progress_updates", "next_question", "canvas"):
             if type(value) is not bool:
                 raise ControlError(f"{key} must be true or false.")
         elif key == "compaction":
@@ -1088,7 +1114,7 @@ class Controller:
         cfg.update(changes)
         (self.dir / "config.json").write_text(json.dumps(cfg, indent=1) + "\n", encoding="utf-8")
         self.agent.cfg.update(changes)
-        if key == "progress_updates":
+        if key in ("progress_updates", "canvas"):
             self.agent.load_prompt()
         self.mine()                                  # a switch of API is journaled
         if key in ("model", "reasoning_effort"):

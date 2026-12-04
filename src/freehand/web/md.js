@@ -324,6 +324,8 @@ function highlight(code, lang) {
 }
 
 function codeBlock(code, lang) {
+  // With Canvas on, a patch to the canvas is drawn there (canvas.js); in the reply it is one line that opens it.
+  if (/^openui(-lang)?$/.test(lang || "") && globalThis.freehandCanvas?.on?.()) return globalThis.freehandCanvas.chip();
   return `<div class="code"><div class="code-bar"><span>${esc(lang || "")}</span>`
     + `<span class="code-tools"><button type="button" data-wrap title="Wrap lines" aria-label="Wrap lines"`
     + ` aria-pressed="false">${glyph("wrap")}</button><button type="button" data-copy title="Copy code"`

@@ -418,6 +418,19 @@
     ["Restart the local service to use next-question suggestions. Reloading the window only refreshes "
       + "the interface. Stop and restart freehand web, then reopen its address."]:
       "重启本地服务后即可使用下一问建议。请停止并重新启动 freehand web，然后打开新的地址；仅刷新页面不会更新后端。",
+    "Canvas": "画布", "Let the model draw on the canvas?": "允许模型在画布上绘制？", "Turn on Canvas": "开启画布",
+    "Canvas saved": "画布设置已保存", "Apply Canvas to": "画布应用于",
+    ["The model can draw cards in the side panel: tables, charts, progress and buttons you can press. "
+      + "Off by default."]: "模型可以在侧边面板绘制卡片：表格、图表、进度和可点击的按钮。默认关闭。",
+    ["This adds instructions to the model's prompt, about 1,300 tokens on every request of the "
+      + "conversation, and they can change how the model answers. A press on the canvas is sent as your "
+      + "next message."]: "这会在模型的提示词中加入一段说明，会话的每次请求约增加 1,300 个 tokens，"
+      + "并可能改变模型的回答方式。在画布上的点击会作为你的下一条消息发送。",
+    ["Restart the local service to use the canvas. Reloading the window only refreshes the interface."]:
+      "重启本地服务后即可使用画布，仅重新加载窗口不会更新后端服务。",
+    ["Restart the local service to use the canvas. Reloading the window only refreshes the interface. "
+      + "Stop and restart freehand web, then reopen its address."]:
+      "重启本地服务后即可使用画布。请停止并重新启动 freehand web，然后打开新的地址；仅刷新页面不会更新后端。",
     "Applies after the current turn": "将在当前轮次结束后生效",
     "This conversation and new ones": "当前会话及新会话",
     "How conversations behave, and when Freehand asks for your attention.": "会话如何运作，以及 Freehand 何时提醒你。",
@@ -502,7 +515,9 @@
   // the conversation itself is never translated, only the chrome around it (the welcome page, the folded work's
   // summaries, the footers of replies)
   const excluded = "#log .say,#log .you,#log .step,code,pre,.math,textarea,.file-name,.commit-row,"
-    + ".palette-option,#title,.terminal-screen,.d-body,.diagnostic,.model-status,#next-question-text,.raw";
+    + ".palette-option,#title,.terminal-screen,.d-body,.diagnostic,.model-status,#next-question-text,.raw,"
+    // what the model drew on the canvas, and the titles it and the person gave: canvas.js words its own controls
+    + ".cv-grid,.cv-work,.cv-shelf,.cv-problems li";
   const roots = "#side,#head,#drawer,#dialog,dialog,.pop,#findbar,#dock,#notice,#toasts,.termdock,#log .welcome,"
     + "#log details.work > summary,#log .turn > summary,#log .retry-status,#log .transport-warning,"
     + "#log .foot,#log .ctx,#log .tag,#log .chip,#latest";

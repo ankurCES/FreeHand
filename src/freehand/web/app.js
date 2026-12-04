@@ -1459,6 +1459,7 @@ function show(ev) {
   }
   if (view.retry && CALL_THROUGH.has(ev.type)) { view.retry = null; drawRetry(); }
   showEvent(ev);
+  window.freehandCanvas?.event(ev);                 // a reply's openui-lang patch is drawn in the side panel
   const busy = atWork(view.state);
   if ((ev.type === "user" || ev.type === "model_call") && (busy || ev.type === "model_call")) ensureLive();
   if (FOLDS_LIVE.has(ev.type) && busy) foldLive();
@@ -3312,6 +3313,7 @@ async function openSession(id, carry = false) {
   keep("freehand.lastSession", id);
   if (location.hash !== `#${id}`) history.pushState(null, "", `#${id}`);    // Back goes to the one before
   setState(null);
+  window.freehandCanvas?.start(id, data.state);     // before its replies are drawn: they say whether it has one
   drawHistory(data.history, atWork(data.state));
   setState(data.state);
   window.freehandSuggestions?.resume();
@@ -4939,7 +4941,7 @@ async function openSettings(tab = null, adding = null) {
   window.freehandWorkbench?.resetModels(adding);
   const progressSession = view.session;
   const communicationScopes = {progress_updates: progressSession ? "current" : "defaults",
-    next_question: progressSession ? "current" : "defaults"};
+    next_question: progressSession ? "current" : "defaults", canvas: progressSession ? "current" : "defaults"};
   const mcpDraft = { name: "", target: "", pairs: "" };
   await openDialog((box, done) => {
     const alive = () => dialog.open && dialogResolve === done;
@@ -5004,7 +5006,7 @@ async function openSettings(tab = null, adding = null) {
         const v = data.values;
         pane.append(el("h3", "", "Conversation"));
         const communicationSetting = (key, words) => {
-          const cls = key === "progress_updates" ? "progress" : "suggestion";
+          const cls = {progress_updates: "progress", next_question: "suggestion"}[key] || key;
           const current = communicationScopes[key] === "current" && progressSession === view.session && view.state;
           const has = (obj) => Object.prototype.hasOwnProperty.call(obj, key);
           const supported = has(v) && (!current || has(view.state));
@@ -5092,6 +5094,16 @@ async function openSettings(tab = null, adding = null) {
             + "billed. Suggestions never send themselves.",
           restart: "Restart the local service to use next-question suggestions. Reloading the window only refreshes "
             + "the interface.",
+        });
+        communicationSetting("canvas", {
+          title: "Canvas", question: "Let the model draw on the canvas?", enable: "Turn on Canvas",
+          saved: "Canvas saved", apply: "Apply Canvas to",
+          detail: "The model can draw cards in the side panel: tables, charts, progress and buttons you can press. "
+            + "Off by default.",
+          warning: "This adds instructions to the model's prompt, about 1,300 tokens on every request of the "
+            + "conversation, and they can change how the model answers. A press on the canvas is sent as your "
+            + "next message.",
+          restart: "Restart the local service to use the canvas. Reloading the window only refreshes the interface.",
         });
         const editors = el("select");
         for (const [value, name] of [["code", "VS Code"], ["cursor", "Cursor"], ["windsurf", "Windsurf"],

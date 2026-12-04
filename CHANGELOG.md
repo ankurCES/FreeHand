@@ -7,6 +7,10 @@ All notable changes to Freehand are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Optional Canvas in the web and desktop interfaces, off by default: with **Settings → General → Canvas** on, the
+  model can draw cards in the side panel (tables, charts, progress, timelines, buttons, forms) that persist and
+  change across replies, with pin, shelf and earlier versions. A press is sent as your next message. Turning it on
+  adds about 1,300 tokens of instructions to that conversation's prompt; other sessions are unchanged.
 - Experimental GitHub Copilot sign-in and model support through the optional official SDK, with device-code login
   in the terminal and browser, while Freehand retains its tool loop and editable transcript (#36).
 - Custom connections pre-fill model limits from an offline, bundled models.dev catalog when choosing or typing a
